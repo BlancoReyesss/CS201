@@ -4,7 +4,7 @@
 # Data: ssense_dataset.csv (Kaggle SSENSE Fashion Dataset) in the same folder.
 
 # %% Setup
-import re
+import sqlite3
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -40,42 +40,71 @@ df = df[df["gender"] != "other"]
 df = df.dropna(subset=["name"]).drop_duplicates(subset=["brand", "name", "price", "gender"])
 df["log_price"] = np.log(df["price"])
 
-# %% 2. Tag item category and pink flag from product names
-CATEGORY_RULES = [
-    ("sneakers", r"sneaker|trainer|runner"),
-    ("boots", r"\bboots?\b|chelsea"),
-    ("sandals", r"sandal|slide|flip[- ]flop"),
-    ("loafers", r"loafer|derby|oxford|brogue"),
-    ("jeans", r"\bjeans?\b|denim trouser"),
-    ("trousers", r"trouser|pants|chino|cargo|jogger|sweatpant"),
-    ("shorts", r"\bshorts?\b"),
-    ("skirts", r"\bskirt"),
-    ("dresses", r"\bdress|gown|jumpsuit"),
-    ("t-shirts", r"t-?shirt|\btee\b"),
-    ("sweatshirts", r"hoodie|sweatshirt"),
-    ("shirts", r"\bshirt|blouse|polo"),
-    ("sweaters", r"sweater|cardigan|knit|pullover|jumper"),
-    ("coats", r"\bcoat|parka|trench|puffer|overcoat"),
-    ("jackets", r"jacket|blazer|bomber|vest|gilet"),
-    ("bags", r"\bbag\b|tote|backpack|clutch|satchel|pouch|wallet|purse"),
-    ("sunglasses", r"sunglass|glasses|eyewear"),
-    ("hats", r"\bhat\b|\bcap\b|beanie"),
-    ("belts", r"\bbelt"),
-    ("scarves", r"scarf|scarves"),
-    ("jewelry", r"necklace|ring\b|earring|bracelet"),
-]
+# %% 2. Tag item category and pink flag using SQL CASE + LIKE '%word%'
+df = df.reset_index(drop=True)
 
+# same rules as the old regex version, written with LIKE '%word%' instead
+# put a space on both ends of each name so '% tee %' only matches the whole word "tee"
+# (without the spaces, '%tee%' would also match "steel" or "canteen")
+# a space before/after a word in the pattern stands in for the old regex word boundary (\b)
+df["padded"] = " " + df["name"].astype(str) + " "
 
-def tag_category(name):
-    n = str(name).lower()
-    for cat, pat in CATEGORY_RULES:   # first match wins
-        if re.search(pat, n):
-            return cat
-    return "other"
+# load the names into a temporary in-memory SQLite table
+conn = sqlite3.connect(":memory:")
+df[["padded"]].to_sql("items", conn, index=True, index_label="row_id")
 
+# CASE checks top to bottom and stops at the first match, so order matters
+tag_sql = """
+SELECT row_id,
+    CASE
+        WHEN padded LIKE '%sneaker%' OR padded LIKE '%trainer%' OR padded LIKE '%runner%' THEN 'sneakers'
+        WHEN padded LIKE '% boot %' OR padded LIKE '% boots %' OR padded LIKE '%chelsea%' THEN 'boots'
+        WHEN padded LIKE '%sandal%' OR padded LIKE '%slide%' OR padded LIKE '%flip flop%'
+             OR padded LIKE '%flip-flop%' THEN 'sandals'
+        WHEN padded LIKE '%loafer%' OR padded LIKE '%derby%' OR padded LIKE '%oxford%'
+             OR padded LIKE '%brogue%' THEN 'loafers'
+        WHEN padded LIKE '% jean %' OR padded LIKE '% jeans %' OR padded LIKE '%denim trouser%' THEN 'jeans'
+        WHEN padded LIKE '%trouser%' OR padded LIKE '%pants%' OR padded LIKE '%chino%'
+             OR padded LIKE '%cargo%' OR padded LIKE '%jogger%' OR padded LIKE '%sweatpant%' THEN 'trousers'
+        WHEN padded LIKE '% short %' OR padded LIKE '% shorts %' THEN 'shorts'
+        WHEN padded LIKE '% skirt%' THEN 'skirts'
+        WHEN padded LIKE '% dress%' OR padded LIKE '%gown%' OR padded LIKE '%jumpsuit%' THEN 'dresses'
+        WHEN padded LIKE '%t-shirt%' OR padded LIKE '%tshirt%' OR padded LIKE '% tee %' THEN 't-shirts'
+        WHEN padded LIKE '%hoodie%' OR padded LIKE '%sweatshirt%' THEN 'sweatshirts'
+        WHEN padded LIKE '% shirt%' OR padded LIKE '%blouse%' OR padded LIKE '%polo%' THEN 'shirts'
+        WHEN padded LIKE '%sweater%' OR padded LIKE '%cardigan%' OR padded LIKE '%knit%'
+             OR padded LIKE '%pullover%' OR padded LIKE '%jumper%' THEN 'sweaters'
+        WHEN padded LIKE '% coat%' OR padded LIKE '%parka%' OR padded LIKE '%trench%'
+             OR padded LIKE '%puffer%' OR padded LIKE '%overcoat%' THEN 'coats'
+        WHEN padded LIKE '%jacket%' OR padded LIKE '%blazer%' OR padded LIKE '%bomber%'
+             OR padded LIKE '%vest%' OR padded LIKE '%gilet%' THEN 'jackets'
+        WHEN padded LIKE '% bag %' OR padded LIKE '%tote%' OR padded LIKE '%backpack%' OR padded LIKE '%clutch%'
+             OR padded LIKE '%satchel%' OR padded LIKE '%pouch%' OR padded LIKE '%wallet%'
+             OR padded LIKE '%purse%' THEN 'bags'
+        WHEN padded LIKE '%sunglass%' OR padded LIKE '%glasses%' OR padded LIKE '%eyewear%' THEN 'sunglasses'
+        WHEN padded LIKE '% hat %' OR padded LIKE '% cap %' OR padded LIKE '%beanie%' THEN 'hats'
+        WHEN padded LIKE '% belt%' THEN 'belts'
+        WHEN padded LIKE '%scarf%' OR padded LIKE '%scarves%' THEN 'scarves'
+        WHEN padded LIKE '%necklace%' OR padded LIKE '%ring %' OR padded LIKE '%earring%'
+             OR padded LIKE '%bracelet%' THEN 'jewelry'
+        ELSE 'other'
+    END AS category,
+    CASE
+        WHEN padded LIKE '% pink %' OR padded LIKE '% rose %' OR padded LIKE '% blush %'
+             OR padded LIKE '% fuchsia %' THEN 1
+        ELSE 0
+    END AS pink
+FROM items
+ORDER BY row_id;
+"""
 
-df["category"] = df["name"].map(tag_category)
-df["pink"] = df["name"].str.contains(r"\b(?:pink|rose|blush|fuchsia)\b", case=False, regex=True)
+tags = pd.read_sql(tag_sql, conn)
+conn.close()
+
+# rows come back in the same order as df (ORDER BY row_id), so we can copy the columns over
+df["category"] = tags["category"].values
+df["pink"] = tags["pink"].astype(bool).values
+df = df.drop(columns="padded")
 
 print(f"rows={len(df):,} brands={df.brand.nunique()} women's share={(df.gender=='women').mean():.0%} "
       f"uncategorized={(df.category=='other').mean():.0%} pink items={df.pink.sum()}")
