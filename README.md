@@ -2,7 +2,7 @@
 
 **Team:** Gabriela Blanco Reyes and Milan Hood
 
-**Live app:** https://blank-app-8vfanchhkvx.streamlit.app/
+**Live app:** https://pinktax-fashion.streamlit.app/
 
 This is the web app for our DS 201 project. We looked at whether women's designer clothes cost more than men's when you compare the same brand and the same type of item, using data from the luxury store SSENSE.
 
