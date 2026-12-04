@@ -47,13 +47,13 @@ def run_query(sql_query, values=()):
 # ---------------------------------------------------------------
 # Title and team
 # ---------------------------------------------------------------
-st.title("Is There a Pink Tax in Designer Fashion?")
+st.title("Is There a Pink Tax in Designer Fashion?", anchor=False)
 st.write("**Team:** Gabriela Blanco Reyes and Milan Hood")
 
 # ---------------------------------------------------------------
 # Problem statement
 # ---------------------------------------------------------------
-st.header("Problem Statement")
+st.header("Problem Statement", anchor=False)
 st.write(
     "You've probably heard of the pink tax, when products made for women cost more than the same thing "
     "made for men, like razors or shampoo. We wanted to know if that also happens with designer clothes. "
@@ -64,7 +64,7 @@ st.write(
 # ---------------------------------------------------------------
 # Data source
 # ---------------------------------------------------------------
-st.header("Data Source")
+st.header("Data Source", anchor=False)
 
 # count products, brands, and women's items with SQL
 cursor.execute("SELECT COUNT(*) FROM products;")
@@ -91,7 +91,7 @@ st.write(
 st.write("**A few rows from the data:**")
 st.table(run_query("SELECT brand, name, price, gender, category FROM products LIMIT 10;"))
 
-st.subheader("Limitations")
+st.subheader("Limitations", anchor=False)
 st.write(
     "This is only one store at one point in time, so we can't say our results are true for all of "
     "fashion. We also don't know what the items are made of or how much they cost to make, and that "
@@ -100,7 +100,7 @@ st.write(
     "items probably don't say \"pink\" in the name."
 )
 
-st.subheader("Ethical Considerations")
+st.subheader("Ethical Considerations", anchor=False)
 st.write(
     "Finding a price gap doesn't mean a brand is charging women more on purpose. It's a pattern, not "
     "proof. The data also only has two options, women's and men's, because that's how SSENSE organizes "
@@ -112,7 +112,7 @@ st.write(
 # ---------------------------------------------------------------
 # How we analyzed it
 # ---------------------------------------------------------------
-st.header("How We Analyzed It")
+st.header("How We Analyzed It", anchor=False)
 st.write(
     "First we cleaned the data. We removed products with missing or zero prices, fixed brand names that "
     "were spelled differently, kept only women's and men's items, and dropped duplicates. Then we "
@@ -130,7 +130,7 @@ st.write("- **Logistic regression model:** tries to guess if an item is women's 
 # ---------------------------------------------------------------
 # Results
 # ---------------------------------------------------------------
-st.header("Results")
+st.header("Results", anchor=False)
 
 # SQLite doesn't have a MEDIAN function, so we use pandas for the medians
 women_median = data[data["gender"] == "women"]["price"].median()
@@ -159,19 +159,19 @@ cursor.execute("SELECT COUNT(*) FROM matched WHERE direction = 'men_more';")
 men_more = cursor.fetchone()[0]
 st.write(f"Women's items cost more in {women_more} pairs, and men's items cost more in {men_more} pairs.")
 
-st.subheader("Gap by item type")
+st.subheader("Gap by item type", anchor=False)
 st.image("results/gap_by_item_type.png")
 st.caption("Pink bars mean women's cost more, blue bars mean men's cost more.")
 
-st.subheader("Gap by brand")
+st.subheader("Gap by brand", anchor=False)
 st.image("results/gap_by_brand.png")
 
 # ---------------------------------------------------------------
 # Explore: look up a brand
 # ---------------------------------------------------------------
-st.header("Explore the Data")
+st.header("Explore the Data", anchor=False)
 
-st.subheader("Look up a brand")
+st.subheader("Look up a brand", anchor=False)
 brand_list = run_query("SELECT DISTINCT brand FROM matched ORDER BY brand;")["brand"]
 brand_pick = st.selectbox("Pick a brand", brand_list)
 
@@ -192,7 +192,7 @@ st.table(run_query(brand_query, (brand_pick,)))
 # ---------------------------------------------------------------
 # Explore: compare one item type
 # ---------------------------------------------------------------
-st.subheader("Compare one item type")
+st.subheader("Compare one item type", anchor=False)
 category_list = run_query("SELECT DISTINCT category FROM products WHERE category != 'other' ORDER BY category;")
 category_pick = st.selectbox("Pick an item type", category_list["category"])
 
@@ -208,7 +208,7 @@ st.pyplot(fig)
 # ---------------------------------------------------------------
 # Explore: search product names with LIKE
 # ---------------------------------------------------------------
-st.subheader("Search for a product")
+st.subheader("Search for a product", anchor=False)
 search_word = st.text_input("Type a word (for example: boots, pink, cardigan)")
 
 if search_word:
@@ -225,7 +225,7 @@ if search_word:
 # ---------------------------------------------------------------
 # Pink vs non-pink
 # ---------------------------------------------------------------
-st.header("Do Pink Items Cost More?")
+st.header("Do Pink Items Cost More?", anchor=False)
 pink_gap = round(pink["gap_pct"].median(), 1)
 
 cursor.execute("SELECT COUNT(*) FROM pink WHERE direction = 'pink_more';")
@@ -250,7 +250,7 @@ st.table(run_query(pink_query))
 # ---------------------------------------------------------------
 # Model results
 # ---------------------------------------------------------------
-st.header("Model Results")
+st.header("Model Results", anchor=False)
 st.write(
     "We trained a logistic regression model with 5-fold cross-validation using different sets of "
     "features. If adding price doesn't raise the score much, then price doesn't tell us much about "
