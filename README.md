@@ -1,4 +1,4 @@
-# Is There a Pink Tax in Designer Fashion? (Streamlit App)
+# Is There a Pink Tax in Designer Fashion? 
 
 **Team:** Gabriela Blanco Reyes and Milan Hood
 
